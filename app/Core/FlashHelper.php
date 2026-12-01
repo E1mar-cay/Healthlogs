@@ -89,10 +89,15 @@ if (!function_exists('display_validation_errors')) {
      */
     function display_validation_errors(bool $swalModal = true): void {
         if (isset($_SESSION['validation_errors']) && !empty($_SESSION['validation_errors'])) {
+            $errorMessages = [];
+            array_walk_recursive($_SESSION['validation_errors'], function ($error) use (&$errorMessages): void {
+                $errorMessages[] = $error;
+            });
+
             echo '<div class="mb-4 p-4 rounded-lg border bg-red-50 border-red-200 text-red-800">';
             echo '<div class="font-bold mb-2">Please fix the following errors:</div>';
             echo '<ul class="list-disc list-inside space-y-1">';
-            foreach ($_SESSION['validation_errors'] as $error) {
+            foreach ($errorMessages as $error) {
                 echo '<li>' . h($error) . '</li>';
             }
             echo '</ul>';
@@ -100,8 +105,8 @@ if (!function_exists('display_validation_errors')) {
 
             if ($swalModal) {
                 $listHtml = '<ul style="text-align:left;margin:0;padding-left:1.25em">';
-                foreach ($_SESSION['validation_errors'] as $error) {
-                    $listHtml .= '<li>' . htmlspecialchars((string)$error, ENT_QUOTES, 'UTF-8') . '</li>';
+                foreach ($errorMessages as $error) {
+                    $listHtml .= '<li>' . h($error) . '</li>';
                 }
                 $listHtml .= '</ul>';
                 $jsonHtml = json_encode($listHtml, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
