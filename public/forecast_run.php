@@ -162,6 +162,7 @@ function build_fast_forecast(array $history, string $seriesKey, int $horizon, st
         'message' => 'The quick projection is not backtested.',
         'mae' => null,
         'rmse' => null,
+        'mape' => null,
         'baseline_mae' => null,
         'baseline_rmse' => null,
         'mae_skill_percent' => null,

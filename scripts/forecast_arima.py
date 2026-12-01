@@ -163,9 +163,28 @@ def compute_error_metrics(actual, predicted):
     actual = np.asarray(actual, dtype=float)
     predicted = np.maximum(0.0, np.asarray(predicted, dtype=float))
     errors = actual - predicted
+    nonzero_actual = actual != 0
+    mape = (
+        float(np.mean(np.abs(errors[nonzero_actual] / actual[nonzero_actual])) * 100.0)
+        if np.any(nonzero_actual)
+        else None
+    )
+    if mape is None:
+        accuracy_rating = "Not available"
+    elif mape < 10:
+        accuracy_rating = "Highly accurate"
+    elif mape < 20:
+        accuracy_rating = "Good"
+    elif mape < 50:
+        accuracy_rating = "Reasonable"
+    else:
+        accuracy_rating = "Inaccurate"
+
     return {
         "mae": float(np.mean(np.abs(errors))),
         "rmse": float(np.sqrt(np.mean(errors ** 2))),
+        "mape": mape,
+        "accuracy_rating": accuracy_rating,
     }
 
 
@@ -187,6 +206,8 @@ def rolling_backtest(series, horizon):
             "horizon": horizon,
             "mae": None,
             "rmse": None,
+            "mape": None,
+            "accuracy_rating": "Not validated",
             "baseline_mae": None,
             "baseline_rmse": None,
             "mae_skill_percent": None,
@@ -228,6 +249,8 @@ def rolling_backtest(series, horizon):
         "horizon": horizon,
         "mae": round(arima_metrics["mae"], 4),
         "rmse": round(arima_metrics["rmse"], 4),
+        "mape": round(arima_metrics["mape"], 4) if arima_metrics["mape"] is not None else None,
+        "accuracy_rating": arima_metrics["accuracy_rating"],
         "baseline_name": "same weekday last week",
         "baseline_mae": round(baseline_metrics["mae"], 4),
         "baseline_rmse": round(baseline_metrics["rmse"], 4),

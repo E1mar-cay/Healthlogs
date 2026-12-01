@@ -101,6 +101,7 @@ $historyRows = $result['history'] ?? [];
 $metrics = $result['metrics'] ?? ($summary ? [
     'mae' => $summary['mae'] ?? null,
     'rmse' => $summary['rmse'] ?? null,
+    'mape' => $summary['mape'] ?? null,
     'evaluation_method' => 'unavailable',
     'status' => 'not_evaluated',
 ] : null);
@@ -1427,7 +1428,7 @@ $failedRunsCount = count(array_filter($recentRuns, fn($r) => $r['status'] === 'f
             <span id="modalAccuracyRating" class="px-2.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Historical record</span>
           </div>
           <p class="text-xs text-amber-800 mb-3">Older saved runs may report in-sample metrics and should not be interpreted as measured forecast accuracy.</p>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
             <div class="bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs">
               <div class="flex items-center justify-between">
                 <span class="text-xs uppercase tracking-wider text-slate-500 font-medium">MAE</span>
@@ -1435,6 +1436,14 @@ $failedRunsCount = count(array_filter($recentRuns, fn($r) => $r['status'] === 'f
               </div>
               <div class="text-xl font-bold text-slate-800 mt-1 font-mono" id="modalMae">--</div>
               <div class="text-xs text-slate-500 mt-1" id="modalMaeDesc">Average deviation per day</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs uppercase tracking-wider text-slate-500 font-medium">MAPE</span>
+                <span class="text-[10px] text-slate-400 font-mono">Mean Absolute Percentage</span>
+              </div>
+              <div class="text-xl font-bold text-slate-800 mt-1 font-mono" id="modalMape">--</div>
+              <div class="text-xs text-slate-500 mt-1">Average percentage error</div>
             </div>
             <div class="bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs">
               <div class="flex items-center justify-between">
@@ -1583,7 +1592,7 @@ $failedRunsCount = count(array_filter($recentRuns, fn($r) => $r['status'] === 'f
           </span>
           <span class="text-xs text-slate-400">Held-out predictions vs weekly baseline</span>
         </div>
-        <h3 class="text-xl font-bold text-slate-900 mt-1">Out-of-Sample Error: MAE &amp; RMSE</h3>
+        <h3 class="text-xl font-bold text-slate-900 mt-1">Out-of-Sample Error: MAE, RMSE &amp; MAPE</h3>
         <p class="text-sm text-slate-500 mt-0.5" id="arimaTrainingCountMeta">
           <?php if ($metrics && ($metrics['status'] ?? '') === 'evaluated'): ?>
             <?= (int)$metrics['folds'] ?> rolling test windows, <?= (int)$metrics['test_points'] ?> held-out days at <?= (int)$metrics['horizon'] ?>-day horizon.
@@ -1618,7 +1627,7 @@ $failedRunsCount = count(array_filter($recentRuns, fn($r) => $r['status'] === 'f
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mt-6">
       <!-- MAE Card -->
       <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-5 relative overflow-hidden group hover:border-teal-400 transition-all">
         <div class="flex items-center justify-between">
@@ -1632,10 +1641,6 @@ $failedRunsCount = count(array_filter($recentRuns, fn($r) => $r['status'] === 'f
         <p class="text-xs text-slate-600 mt-2 leading-relaxed" id="arimaMaeDesc">
           Mean absolute error on held-out days: <strong id="arimaMaeStrong"><?= isset($metrics['mae']) ? h(number_format((float)$metrics['mae'], 2)) : '--' ?></strong> <span class="arima-unit-label"><?= h($unitLabel) ?></span>.
         </p>
-        <div class="mt-4 pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between font-mono">
-          <span>Formula: &Sigma;|y &minus; &ycirc;| / n</span>
-          <span class="text-teal-600 font-semibold">Linear Penalty</span>
-        </div>
       </div>
 
       <!-- RMSE Card -->
@@ -1651,10 +1656,20 @@ $failedRunsCount = count(array_filter($recentRuns, fn($r) => $r['status'] === 'f
         <p class="text-xs text-slate-600 mt-2 leading-relaxed">
           Measures residual spread; penalizes large sudden demand spikes or outlier days more heavily.
         </p>
-        <div class="mt-4 pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between font-mono">
-          <span>Formula: &radic;(&Sigma;(y &minus; &ycirc;)&sup2; / n)</span>
-          <span class="text-teal-600 font-semibold">Quadratic Penalty</span>
+      </div>
+
+      <!-- MAPE Card -->
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-5 relative overflow-hidden group hover:border-teal-400 transition-all">
+        <div class="flex items-center justify-between">
+          <span class="text-xs uppercase font-bold tracking-wider text-slate-500">Mean Absolute Percentage Error</span>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-white text-slate-700 border border-slate-200 shadow-2xs font-semibold">MAPE</span>
         </div>
+        <div class="text-3xl font-extrabold text-slate-900 mt-3 font-mono">
+          <span id="arimaMapeVal"><?= isset($metrics['mape']) ? h(number_format((float)$metrics['mape'], 2)) . '%' : '--' ?></span>
+        </div>
+        <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+          Average percentage error on held-out days; zero-activity days are excluded.
+        </p>
       </div>
 
       <!-- Weekly baseline card -->
@@ -1927,6 +1942,7 @@ $failedRunsCount = count(array_filter($recentRuns, fn($r) => $r['status'] === 'f
           document.getElementById('arimaMaeVal').textContent = maeValue;
           document.getElementById('arimaMaeStrong').textContent = maeValue;
           document.getElementById('arimaRmseVal').textContent = metrics.rmse !== undefined && metrics.rmse !== null ? Number(metrics.rmse).toFixed(2) : '--';
+          document.getElementById('arimaMapeVal').textContent = metrics.mape !== undefined && metrics.mape !== null ? `${Number(metrics.mape).toFixed(2)}%` : '--';
           document.getElementById('arimaBaselineMaeVal').textContent = metrics.baseline_mae !== undefined && metrics.baseline_mae !== null ? Number(metrics.baseline_mae).toFixed(2) : '--';
           document.getElementById('arimaSkillMeta').textContent = metrics.mae_skill_percent !== undefined && metrics.mae_skill_percent !== null ? `${Number(metrics.mae_skill_percent).toFixed(1)}% lower MAE` : 'No backtest comparison';
           const evaluated = metrics.status === 'evaluated';
@@ -2654,14 +2670,19 @@ $failedRunsCount = count(array_filter($recentRuns, fn($r) => $r['status'] === 'f
           // Populate accuracy & error metrics
           const maeVal = data.run.mae || (data.parameters && data.parameters.mae);
           const rmseVal = data.run.rmse || (data.parameters && data.parameters.rmse);
+          const mapeVal = data.run.mape !== null && data.run.mape !== undefined
+            ? data.run.mape
+            : (data.parameters && data.parameters.mape);
           const metricUnit = baseSeriesKey === 'visits_total' ? 'visits' : 'units';
           
           const modalMaeEl = document.getElementById('modalMae');
           const modalRmseEl = document.getElementById('modalRmse');
+          const modalMapeEl = document.getElementById('modalMape');
           const modalRatingEl = document.getElementById('modalAccuracyRating');
           
           if (modalMaeEl) modalMaeEl.textContent = (maeVal !== null && maeVal !== undefined) ? `${Number(maeVal).toFixed(2)} ${metricUnit}` : 'N/A';
           if (modalRmseEl) modalRmseEl.textContent = (rmseVal !== null && rmseVal !== undefined) ? `${Number(rmseVal).toFixed(2)} ${metricUnit}` : 'N/A';
+          if (modalMapeEl) modalMapeEl.textContent = (mapeVal !== null && mapeVal !== undefined) ? `${Number(mapeVal).toFixed(2)}%` : 'N/A';
           
           if (modalRatingEl) {
             modalRatingEl.textContent = 'Historical record';

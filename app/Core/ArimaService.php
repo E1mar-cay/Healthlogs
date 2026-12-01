@@ -235,6 +235,7 @@ class ArimaService
             'message' => 'Held-out rolling backtesting requires the Python forecasting engine.',
             'mae' => null,
             'rmse' => null,
+            'mape' => null,
             'baseline_mae' => null,
             'baseline_rmse' => null,
             'mae_skill_percent' => null,
